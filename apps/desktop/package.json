@@ -1,0 +1,33 @@
+{
+  "name": "@downloader/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Universal video downloader desktop application",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "copy:ffmpeg": "node ../../scripts/copy-ffmpeg.mjs",
+    "dist:mac": "npm run copy:ffmpeg && npm run build && electron-builder --mac",
+    "dist:win": "npm run copy:ffmpeg && npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "undici": "7.30.5",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^5.1.1",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "ffmpeg-static": "^5.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^7.2.0"
+  }
+}

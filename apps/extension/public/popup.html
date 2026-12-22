@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>万能下载器</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand-mark">↓</div>
+      <div class="brand-copy">
+        <h1>万能下载器</h1>
+        <p id="connection">正在连接桌面端…</p>
+      </div>
+      <button id="pair" class="icon-button" title="重新连接">↻</button>
+    </header>
+
+    <main>
+      <section class="page-card">
+        <h2 id="page-title">读取当前页面…</h2>
+        <p id="page-url"></p>
+      </section>
+
+      <section id="permission-card" class="permission-card hidden">
+        <div>
+          <strong>开启媒体嗅探（只需授权一次）</strong>
+          <p>允许所有网站后，新标签页会自动发现 m3u8、MP4 等媒体请求，不再逐站询问。可随时在扩展设置中撤销。</p>
+        </div>
+        <div class="permission-actions">
+          <button id="enable-site" class="primary">一次允许所有网站</button>
+          <button id="enable-current" class="text-button">仅允许当前网站</button>
+        </div>
+      </section>
+
+      <section class="candidate-section">
+        <div class="section-title">
+          <span>发现的内容</span>
+          <span id="candidate-count">0</span>
+        </div>
+        <div id="candidates" class="candidate-list">
+          <label class="candidate selected">
+            <input type="radio" name="media" value="page" checked />
+            <span class="candidate-type">PAGE</span>
+            <span class="candidate-copy">
+              <strong>整个页面</strong>
+              <small>交给 yt-dlp 解析，适用于支持的视频网站</small>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="options-row">
+        <label for="quality">下载清晰度</label>
+        <select id="quality">
+          <option value="best">最佳画质</option>
+          <option value="1080p">1080p 上限</option>
+          <option value="720p">720p 上限</option>
+          <option value="mp4">MP4 兼容版</option>
+          <option value="audio">仅音频</option>
+        </select>
+      </section>
+
+      <section class="cookie-row">
+        <div>
+          <strong>网站登录态</strong>
+          <small>仅读取当前网站，与其他网站的已保存记录合并</small>
+        </div>
+        <button id="import-cookies" class="secondary">导入当前网站</button>
+      </section>
+
+      <div id="message" class="message hidden"></div>
+
+      <div class="actions">
+        <button id="deep-scan" class="secondary">深度扫描当前视频</button>
+        <button id="send" class="primary">发送到下载器</button>
+      </div>
+      <p class="hint">深度扫描会临时启用 Chrome 调试提示，最多持续 30 秒。若仍无结果，请刷新页面并播放视频。</p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

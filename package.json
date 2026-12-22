@@ -1,0 +1,26 @@
+{
+  "name": "universal-downloader",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @downloader/desktop",
+    "build": "npm run build --workspace @downloader/shared && npm run build --workspace @downloader/desktop && npm run build --workspace @downloader/extension",
+    "typecheck": "npm run build --workspace @downloader/shared && npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "register:native": "node scripts/register-native-host.mjs",
+    "verify:packaged": "node scripts/verify-packaged-app.mjs",
+    "verify:cookie-vault": "electron scripts/verify-cookie-vault.cjs",
+    "fetch:yt-dlp": "node scripts/fetch-yt-dlp.mjs"
+  },
+  "devDependencies": {
+    "@puppeteer/browsers": "^3.3.3",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
