@@ -8,8 +8,9 @@ import type {
 } from '@downloader/shared';
 import { NewTaskModal } from './new-task-modal';
 import { ACTIVE_TASK_STATUSES, TaskCard, formatBytes, isTaskDeletable } from './task-card';
+import { LivePage } from './live-page';
 
-type Page = 'tasks' | 'files' | 'directories' | 'connection' | 'cookies' | 'engine';
+type Page = 'tasks' | 'files' | 'directories' | 'connection' | 'cookies' | 'engine' | 'live' | 'live-history';
 type TaskFilter = 'all' | 'active' | 'paused' | 'completed' | 'failed';
 
 const NAV_ITEMS: Array<{ page: Page; label: string; hint: string; icon: string }> = [
@@ -19,6 +20,11 @@ const NAV_ITEMS: Array<{ page: Page; label: string; hint: string; icon: string }
   { page: 'connection', label: '连接信息', hint: 'Chrome / Edge 扩展', icon: '⌁' },
   { page: 'cookies', label: '登录态', hint: '网站 Cookie 与隐私', icon: '◉' },
   { page: 'engine', label: '内核更新', hint: 'yt-dlp 与网络代理', icon: '⚙' },
+];
+
+const LIVE_NAV_ITEMS: Array<{ page: Page; label: string; hint: string; icon: string }> = [
+  { page: 'live', label: '直播监控', hint: '自动检测与开播录制', icon: '◉' },
+  { page: 'live-history', label: '录制历史', hint: '场次与视频文件', icon: '▤' },
 ];
 
 const FILTERS: Array<{ value: TaskFilter; label: string }> = [
@@ -54,6 +60,8 @@ function EmptyState(props: { title: string; description: string }) {
 
 export function App() {
   const [page, setPage] = useState<Page>('tasks');
+  const [videoNavOpen, setVideoNavOpen] = useState(true);
+  const [liveNavOpen, setLiveNavOpen] = useState(true);
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all');
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
@@ -138,6 +146,7 @@ export function App() {
     setPage('tasks');
     setTaskFilter('all');
     setNotice(created.length === 1 ? '已加入下载队列' : `已将 ${created.length} 个视频加入下载队列`);
+    void window.downloader.getSnapshot().then((snapshot) => setSettings(snapshot.settings)).catch(() => undefined);
   }
 
   async function copyText(value: string): Promise<void> {
@@ -332,6 +341,8 @@ export function App() {
 
   function navigate(next: Page): void {
     setPage(next);
+    if (LIVE_NAV_ITEMS.some((item) => item.page === next)) setLiveNavOpen(true);
+    else setVideoNavOpen(true);
     clearMessages();
     if (next === 'files') void refreshFiles();
   }
@@ -568,15 +579,30 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="titlebar">
-        <div className="brand"><div className="brand-mark">↓</div><div><h1>万能下载器</h1><p>网页发现视频，桌面端安全下载</p></div></div>
+        <div className="brand"><div className="brand-mark">↓</div><div><h1>万能下载器</h1><p>普通视频与直播，统一在本机下载</p></div></div>
         <div className="header-status"><span className={`dot ${appInfo?.ytDlpAvailable && appInfo?.ffmpegAvailable ? 'healthy' : 'warning'}`} />{appInfo?.ytDlpAvailable && appInfo?.ffmpegAvailable ? '下载内核已就绪' : '部分下载组件未安装'}{activeCount > 0 && <span className="queue-count">{activeCount} 个活动任务</span>}</div>
       </header>
       <div className="workspace">
         <nav className="nav-sidebar">
-          <div className="nav-group-label">下载与文件</div>
-          {NAV_ITEMS.slice(0, 3).map((item) => <button key={item.page} className={`nav-item ${page === item.page ? 'active' : ''}`} onClick={() => navigate(item.page)}><span className="nav-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.hint}</small></span>{item.page === 'tasks' && activeCount > 0 && <em>{activeCount}</em>}</button>)}
-          <div className="nav-group-label">连接与设置</div>
-          {NAV_ITEMS.slice(3).map((item) => <button key={item.page} className={`nav-item ${page === item.page ? 'active' : ''}`} onClick={() => navigate(item.page)}><span className="nav-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.hint}</small></span></button>)}
+          <button className={`nav-category ${NAV_ITEMS.some((item) => item.page === page) ? 'current' : ''}`} onClick={() => setVideoNavOpen((open) => !open)} aria-expanded={videoNavOpen}>
+            <span className="nav-category-icon">↓</span>
+            <span><strong>视频下载器</strong><small>普通视频、文件与应用设置</small></span>
+            <span className={`nav-chevron ${videoNavOpen ? 'open' : ''}`}>⌄</span>
+          </button>
+          {videoNavOpen && <div className="nav-children">
+            {NAV_ITEMS.slice(0, 3).map((item) => <button key={item.page} className={`nav-item ${page === item.page ? 'active' : ''}`} onClick={() => navigate(item.page)}><span className="nav-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.hint}</small></span>{item.page === 'tasks' && activeCount > 0 && <em>{activeCount}</em>}</button>)}
+            <div className="nav-subgroup-label">连接与设置</div>
+            {NAV_ITEMS.slice(3).map((item) => <button key={item.page} className={`nav-item ${page === item.page ? 'active' : ''}`} onClick={() => navigate(item.page)}><span className="nav-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.hint}</small></span></button>)}
+          </div>}
+
+          <button className={`nav-category live-category ${LIVE_NAV_ITEMS.some((item) => item.page === page) ? 'current' : ''}`} onClick={() => setLiveNavOpen((open) => !open)} aria-expanded={liveNavOpen}>
+            <span className="nav-category-icon">●</span>
+            <span><strong>直播下载器</strong><small>主播监控与自动录制</small></span>
+            <span className={`nav-chevron ${liveNavOpen ? 'open' : ''}`}>⌄</span>
+          </button>
+          {liveNavOpen && <div className="nav-children">
+            {LIVE_NAV_ITEMS.map((item) => <button key={item.page} className={`nav-item ${page === item.page ? 'active' : ''}`} onClick={() => navigate(item.page)}><span className="nav-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.hint}</small></span></button>)}
+          </div>}
           <div className="nav-footer">仅处理你有权访问和保存的内容</div>
         </nav>
         <main className="content-column">
@@ -588,9 +614,19 @@ export function App() {
           {page === 'connection' && renderConnection()}
           {page === 'cookies' && renderCookies()}
           {page === 'engine' && renderEngine()}
+          {(page === 'live' || page === 'live-history') && (
+            <LivePage
+              mode={page === 'live-history' ? 'history' : 'monitors'}
+              defaultDirectory={settings?.lastLiveOutputDirectory || settings?.outputDirectory || ''}
+              cookieConfigured={appInfo?.cookieConfigured === true}
+              onSettingsUpdated={setSettings}
+              onNotice={setNotice}
+              onError={setError}
+            />
+          )}
         </main>
       </div>
-      {newTaskOpen && <NewTaskModal defaultDirectory={settings?.outputDirectory || ''} defaultQuality={settings?.preferredQuality || 'best'} onClose={() => setNewTaskOpen(false)} onCreated={handleCreated} onSettingsUpdated={setSettings} />}
+      {newTaskOpen && <NewTaskModal defaultDirectory={settings?.lastTaskOutputDirectory || settings?.outputDirectory || ''} defaultQuality={settings?.preferredQuality || 'best'} onClose={() => setNewTaskOpen(false)} onCreated={handleCreated} onSettingsUpdated={setSettings} />}
       {deleteRequest && (
         <div className="modal-backdrop">
           <section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-task-title">

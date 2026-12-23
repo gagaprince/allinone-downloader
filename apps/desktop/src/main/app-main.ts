@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import path from 'node:path';
-import { getAuthFilePath, getConnectionFilePath, getCookieFilePath, getTasksFilePath, getUpdatedYtDlpPath, getUserDataDirectory } from './paths';
+import { getAuthFilePath, getConnectionFilePath, getCookieFilePath, getLiveSessionsFilePath, getLiveSubscriptionsFilePath, getTasksFilePath, getUpdatedYtDlpPath, getUserDataDirectory } from './paths';
 import { TokenStore, removeConnectionFile, writeConnectionFile } from './storage';
 import { SettingsStore, createSettingsStore } from './settings';
 import { TaskManager } from './tasks';
@@ -10,6 +10,15 @@ import type { DownloadTask } from '@downloader/shared';
 import { CookieVault } from './cookie-vault';
 import { YtDlpUpdater } from './downloader/yt-dlp-updater';
 import { configureNetworkProxy } from './network-proxy';
+import { LiveManager } from './live/live-manager';
+import { LiveStore } from './live/live-store';
+import { LivePlatformRegistry } from './live/platforms/registry';
+import { DouyinPlatform } from './live/platforms/douyin';
+import { KuaishouPlatform } from './live/platforms/kuaishou';
+import { RednotePlatform } from './live/platforms/rednote';
+import { FfmpegLiveRecorder } from './live/ffmpeg-live-recorder';
+import { registerLiveIpc } from './live/live-ipc';
+import type { LiveEvent } from '@downloader/shared';
 
 app.setName('UniversalDownloader');
 app.setPath('userData', getUserDataDirectory());
@@ -18,6 +27,7 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 let mainWindow: BrowserWindow | null = null;
 let apiServer: LocalApiServer | null = null;
 let taskManager: TaskManager | null = null;
+let liveManager: LiveManager | null = null;
 let isQuitting = false;
 let shutdownComplete = false;
 
@@ -26,6 +36,12 @@ function broadcastTask(task: DownloadTask): void {
     mainWindow.webContents.send('task:updated', task);
   }
   apiServer?.broadcast({ type: 'task-updated', task });
+}
+
+function broadcastLiveEvent(event: LiveEvent): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('live:event', event);
+  }
 }
 
 if (!hasSingleInstanceLock) {
@@ -54,6 +70,20 @@ if (!hasSingleInstanceLock) {
     const ytDlpUpdater = new YtDlpUpdater({ targetPath: getUpdatedYtDlpPath() });
     taskManager = new TaskManager(getTasksFilePath(), settings, broadcastTask, cookies);
     await taskManager.initialize();
+    const liveRegistry = new LivePlatformRegistry();
+    liveRegistry.register(new DouyinPlatform());
+    liveRegistry.register(new KuaishouPlatform());
+    liveRegistry.register(new RednotePlatform());
+    liveManager = new LiveManager(
+      new LiveStore(getLiveSubscriptionsFilePath(), getLiveSessionsFilePath()),
+      liveRegistry,
+      settings,
+      cookies,
+      new FfmpegLiveRecorder(),
+      broadcastLiveEvent,
+    );
+    await liveManager.initialize();
+    registerLiveIpc(liveManager);
     apiServer = new LocalApiServer(tokens, taskManager, cookies);
     const port = await apiServer.start();
     await writeConnectionFile(getConnectionFilePath(), port);
@@ -153,6 +183,7 @@ app.on('before-quit', (event) => {
   isQuitting = true;
 
   void (async () => {
+    await liveManager?.shutdown();
     await taskManager?.shutdown();
     await apiServer?.stop();
     if (apiServer) {

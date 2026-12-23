@@ -3,6 +3,7 @@ import type {
   CreateTaskInput,
   DesktopApi,
   DownloadTask,
+  LiveEvent,
   SettingsPatch,
 } from '@downloader/shared';
 
@@ -31,6 +32,28 @@ const api: DesktopApi = {
   openTaskFile: (id: string) => ipcRenderer.invoke('task:open', id),
   showTaskInFolder: (id: string) => ipcRenderer.invoke('task:show-in-folder', id),
   installNativeHost: () => ipcRenderer.invoke('native:install'),
+  listLivePlatforms: () => ipcRenderer.invoke('live:list-platforms'),
+  listLiveSubscriptions: () => ipcRenderer.invoke('live:list-subscriptions'),
+  listLiveSessions: (limit?: number) => ipcRenderer.invoke('live:list-sessions', limit),
+  createLiveSubscription: (input) => ipcRenderer.invoke('live:create-subscription', input),
+  updateLiveSubscription: (id, patch) => ipcRenderer.invoke('live:update-subscription', id, patch),
+  deleteLiveSubscription: (id) => ipcRenderer.invoke('live:delete-subscription', id),
+  deleteLiveSessions: (ids, deleteFiles) =>
+    ipcRenderer.invoke('live:delete-sessions', ids, deleteFiles),
+  checkLiveSubscription: (id) => ipcRenderer.invoke('live:check-subscription', id),
+  startLiveMonitor: (id) => ipcRenderer.invoke('live:start-monitor', id),
+  stopLiveMonitor: (id) => ipcRenderer.invoke('live:stop-monitor', id),
+  recordLiveNow: (id) => ipcRenderer.invoke('live:record-now', id),
+  stopLiveRecording: (id) => ipcRenderer.invoke('live:stop-recording', id),
+  openLiveSessionFile: (sessionId, fileIndex) =>
+    ipcRenderer.invoke('live:open-session-file', sessionId, fileIndex),
+  showLiveSessionInFolder: (sessionId, fileIndex) =>
+    ipcRenderer.invoke('live:show-session-in-folder', sessionId, fileIndex),
+  onLiveEvent: (listener: (event: LiveEvent) => void) => {
+    const channel = (_event: Electron.IpcRendererEvent, event: LiveEvent): void => listener(event);
+    ipcRenderer.on('live:event', channel);
+    return () => ipcRenderer.removeListener('live:event', channel);
+  },
   onTaskUpdated: (listener: (task: DownloadTask) => void) => {
     const channel = (_event: Electron.IpcRendererEvent, task: DownloadTask): void => listener(task);
     ipcRenderer.on('task:updated', channel);

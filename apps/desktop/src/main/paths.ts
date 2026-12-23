@@ -34,6 +34,14 @@ export function getTasksFilePath(): string {
   return path.join(getUserDataDirectory(), 'tasks.json');
 }
 
+export function getLiveSubscriptionsFilePath(): string {
+  return path.join(getUserDataDirectory(), 'live-subscriptions.json');
+}
+
+export function getLiveSessionsFilePath(): string {
+  return path.join(getUserDataDirectory(), 'live-sessions.json');
+}
+
 export function getCookieFilePath(): string {
   return path.join(getUserDataDirectory(), 'cookies.enc');
 }
