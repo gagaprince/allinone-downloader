@@ -6,6 +6,8 @@ import { defaultProxyFromEnvironment, normalizeProxyUrl } from './network-proxy'
 
 export interface AppSettings {
   outputDirectory: string;
+  lastTaskOutputDirectory: string;
+  lastLiveOutputDirectory: string;
   authorizedDirectories: string[];
   preferredQuality: QualityPreference;
   maxConcurrentDownloads: number;
@@ -40,9 +42,20 @@ export class SettingsStore {
     const authorized = Array.isArray(existing?.authorizedDirectories)
       ? existing.authorizedDirectories.filter((item): item is string => typeof item === 'string')
       : [];
+    const authorizedDirectories = Array.from(new Set([outputDirectory, ...authorized]));
+    const lastTaskOutputDirectory = existing?.lastTaskOutputDirectory
+      && isDirectoryAuthorized(existing.lastTaskOutputDirectory, authorizedDirectories)
+      ? existing.lastTaskOutputDirectory
+      : outputDirectory;
+    const lastLiveOutputDirectory = existing?.lastLiveOutputDirectory
+      && isDirectoryAuthorized(existing.lastLiveOutputDirectory, authorizedDirectories)
+      ? existing.lastLiveOutputDirectory
+      : outputDirectory;
     const settings: AppSettings = {
       outputDirectory,
-      authorizedDirectories: Array.from(new Set([outputDirectory, ...authorized])),
+      lastTaskOutputDirectory,
+      lastLiveOutputDirectory,
+      authorizedDirectories,
       preferredQuality: existing?.preferredQuality || 'best',
       maxConcurrentDownloads: 1,
       proxyUrl: normalizeProxyUrl(
@@ -68,6 +81,8 @@ export class SettingsStore {
     if (patch.outputDirectory) {
       if (!path.isAbsolute(patch.outputDirectory)) throw new Error('保存目录必须是绝对路径');
       next.outputDirectory = patch.outputDirectory;
+      next.lastTaskOutputDirectory = patch.outputDirectory;
+      next.lastLiveOutputDirectory = patch.outputDirectory;
       next.authorizedDirectories = Array.from(
         new Set([...next.authorizedDirectories, patch.outputDirectory]),
       );
@@ -85,6 +100,14 @@ export class SettingsStore {
     );
     void this.save(this.value);
     return this.value;
+  }
+
+  async rememberOutputDirectory(purpose: 'task' | 'live', requested: string): Promise<void> {
+    const directory = this.resolveOutputDirectory(requested);
+    const key = purpose === 'live' ? 'lastLiveOutputDirectory' : 'lastTaskOutputDirectory';
+    if (this.value[key] === directory) return;
+    this.value[key] = directory;
+    await this.save(this.value);
   }
 
   resolveOutputDirectory(requested?: string): string {

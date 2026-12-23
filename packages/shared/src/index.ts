@@ -1,3 +1,7 @@
+import type { LiveApi } from './live';
+
+export * from './live';
+
 export const PROTOCOL_VERSION = 1;
 export const NATIVE_HOST_NAME = 'com.universaldownloader.host';
 export const EXTENSION_ID = 'gimobkpapdibobcgpmnofhkiampodplg';
@@ -134,6 +138,8 @@ export interface NativeHostError {
 
 export interface PublicSettings {
   outputDirectory: string;
+  lastTaskOutputDirectory: string;
+  lastLiveOutputDirectory: string;
   authorizedDirectories: string[];
   preferredQuality: QualityPreference;
   maxConcurrentDownloads: number;
@@ -181,7 +187,7 @@ export interface BrowserCookie {
   value: string;
 }
 
-export interface DesktopApi {
+export interface DesktopApi extends LiveApi {
   getSnapshot(): Promise<DesktopSnapshot>;
   preview(input: CreateTaskInput): Promise<ResolvedMedia>;
   previewPlaylist(input: CreateTaskInput): Promise<ResolvedPlaylist>;

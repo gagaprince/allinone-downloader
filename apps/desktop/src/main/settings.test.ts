@@ -25,4 +25,34 @@ describe('output directory authorization', () => {
     expect(() => settings.resolveOutputDirectory(path.join(downloads, '..', 'Outside'))).toThrow(/尚未授权/);
     expect(isDirectoryAuthorized(downloads, [downloads])).toBe(true);
   });
+
+  it('remembers separate last-used task and live directories across restarts', async () => {
+    const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'downloader-settings-'));
+    directories.push(root);
+    const downloads = path.join(root, 'Downloads');
+    await fsp.mkdir(downloads);
+    const filePath = path.join(root, 'settings.json');
+    const settings = new SettingsStore(filePath, downloads);
+    await settings.initialize();
+
+    expect(settings.value.lastTaskOutputDirectory).toBe(downloads);
+    expect(settings.value.lastLiveOutputDirectory).toBe(downloads);
+
+    const taskDirectory = path.join(downloads, 'Videos');
+    const liveDirectory = path.join(downloads, 'Live');
+    settings.authorizeDirectory(taskDirectory);
+    settings.authorizeDirectory(liveDirectory);
+    await settings.rememberOutputDirectory('task', taskDirectory);
+    await settings.rememberOutputDirectory('live', liveDirectory);
+
+    const restored = new SettingsStore(filePath, downloads);
+    await restored.initialize();
+    expect(restored.value.lastTaskOutputDirectory).toBe(taskDirectory);
+    expect(restored.value.lastLiveOutputDirectory).toBe(liveDirectory);
+
+    const newDefault = path.join(root, 'NewDefault');
+    await restored.update({ outputDirectory: newDefault });
+    expect(restored.value.lastTaskOutputDirectory).toBe(newDefault);
+    expect(restored.value.lastLiveOutputDirectory).toBe(newDefault);
+  });
 });

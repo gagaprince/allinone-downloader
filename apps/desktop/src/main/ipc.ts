@@ -77,8 +77,18 @@ export function registerIpc(dependencies: IpcDependencies): void {
     return tasks.previewPlaylist(input);
   });
 
-  ipcMain.handle('task:create', async (_event, input: CreateTaskInput) => tasks.create(input));
-  ipcMain.handle('task:create-batch', async (_event, inputs: CreateTaskInput[]) => tasks.createMany(inputs));
+  ipcMain.handle('task:create', async (_event, input: CreateTaskInput) => {
+    const task = await tasks.create(input);
+    await settings.rememberOutputDirectory('task', task.outputDirectory).catch(() => undefined);
+    return task;
+  });
+  ipcMain.handle('task:create-batch', async (_event, inputs: CreateTaskInput[]) => {
+    const created = await tasks.createMany(inputs);
+    if (created[0]) {
+      await settings.rememberOutputDirectory('task', created[0].outputDirectory).catch(() => undefined);
+    }
+    return created;
+  });
   ipcMain.handle('task:pause', async (_event, id: string) => tasks.pause(id));
   ipcMain.handle('task:resume', async (_event, id: string) => tasks.resume(id));
   ipcMain.handle('task:cancel', async (_event, id: string) => tasks.cancel(id));
