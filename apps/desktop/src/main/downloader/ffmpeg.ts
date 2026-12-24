@@ -44,6 +44,9 @@ export async function runFfmpeg(
       if (code === 0) {
         finish(resolve);
       } else {
+        if (process.env.CI === 'true' || process.env.VITEST === 'true') {
+          console.error(`[ffmpeg] exited with code ${code}: ${stderr.trim().slice(-2000)}`);
+        }
         const message = /No space left/i.test(stderr)
           ? '磁盘空间不足，合并失败'
           : /Invalid data|could not find codec|dimensions not set|Cannot determine format|Operation not permitted/i.test(stderr)
