@@ -29,7 +29,7 @@ export async function writeNativeManifest(options: NativeManifestOptions): Promi
 
   const manifest = {
     name: NATIVE_HOST_NAME,
-    description: 'Universal Downloader local pairing and task bridge',
+    description: 'DangLouDe local pairing and task bridge',
     path: options.hostExecutablePath,
     type: 'stdio',
     allowed_origins: [`chrome-extension://${EXTENSION_ID}/`],

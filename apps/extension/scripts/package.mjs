@@ -17,7 +17,7 @@ try {
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const version = manifest.version;
 const releaseDirectory = path.join(packageRoot, 'release');
-const zipPath = path.join(releaseDirectory, `universal-downloader-extension-v${version}.zip`);
+const zipPath = path.join(releaseDirectory, `dangloude-extension-v${version}.zip`);
 
 await mkdir(releaseDirectory, { recursive: true });
 await rm(zipPath, { force: true });

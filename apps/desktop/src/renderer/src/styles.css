@@ -38,6 +38,8 @@ h1, h2, h3, p { margin-top: 0; }
 .titlebar button { -webkit-app-region: no-drag; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--green); color: white; font-size: 23px; font-weight: 700; }
+.brand-icon { padding: 0; overflow: hidden; background: transparent; }
+.brand-icon img { display: block; width: 100%; height: 100%; }
 .brand h1 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 .brand p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
 .header-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }

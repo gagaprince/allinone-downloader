@@ -74,7 +74,7 @@ for (const target of browserTargets) {
   const manifestPath = path.join(target.directory, `${hostName}.json`);
   await fsp.writeFile(manifestPath, `${JSON.stringify({
     name: hostName,
-    description: 'Universal Downloader local pairing and task bridge',
+    description: 'DangLouDe local pairing and task bridge',
     path: hostExecutable,
     type: 'stdio',
     allowed_origins: [`chrome-extension://${extensionId}/`],

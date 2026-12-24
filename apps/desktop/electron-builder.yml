@@ -1,10 +1,11 @@
 appId: com.universaldownloader.desktop
-productName: Universal Downloader
+productName: 当搂德
+executableName: DangLouDe
 copyright: Copyright © 2026
 directories:
   output: release
   buildResources: build
-artifactName: Universal-Downloader-${version}-${os}-${arch}.${ext}
+artifactName: DangLouDe-${version}-${os}-${arch}.${ext}
 files:
   - out/**/*
   - package.json
@@ -17,12 +18,14 @@ extraResources:
       - ffmpeg*
 mac:
   category: public.app-category.utilities
+  icon: build/icon.icns
   target:
     - dmg
     - zip
   hardenedRuntime: true
   gatekeeperAssess: false
 win:
+  icon: build/icon.ico
   target:
     - nsis
 nsis:

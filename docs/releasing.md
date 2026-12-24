@@ -17,10 +17,10 @@
 
 | 产物 | 运行环境 | 说明 |
 | --- | --- | --- |
-| `Universal-Downloader-X.Y.Z-mac-arm64.dmg` / `.zip` | `macos-15` | Apple Silicon macOS 安装包和自动更新用 zip |
-| `Universal-Downloader-X.Y.Z-mac-x64.dmg` / `.zip` | `macos-15-intel` | Intel macOS 安装包和 zip |
-| `Universal-Downloader-X.Y.Z-win-x64.exe` | `windows-latest` | Windows NSIS 安装包 |
-| `universal-downloader-extension-vX.Y.Z.zip` | `ubuntu-latest` | Chrome / Edge 扩展可上传或分发 zip |
+| `DangLouDe-X.Y.Z-mac-arm64.dmg` / `.zip` | `macos-15` | Apple Silicon macOS 安装包和自动更新用 zip |
+| `DangLouDe-X.Y.Z-mac-x64.dmg` / `.zip` | `macos-15-intel` | Intel macOS 安装包和 zip |
+| `DangLouDe-X.Y.Z-win-x64.exe` | `windows-latest` | Windows NSIS 安装包 |
+| `dangloude-extension-vX.Y.Z.zip` | `ubuntu-latest` | Chrome / Edge 扩展可上传或分发 zip |
 | `SHA256SUMS.txt` | `ubuntu-latest` | 全部 Release 资产的 SHA-256 校验值 |
 
 `.blockmap`、`latest-mac.yml` 和 `latest.yml` 也会一起上传，便于以后接入 `electron-updater`。当前应用内自动更新尚未接入。
@@ -52,9 +52,11 @@ Chrome Web Store 自动发布凭据当前不需要配置。流水线只生成扩
 
 已经安装旧的损坏包时，可在 macOS 终端执行：
 
+`v0.2.2` 起应用显示名为“当搂德”，应用包为 `/Applications/当搂德.app`，包内可执行文件名为 `DangLouDe`。`v0.2.1` 及更早版本使用 `/Applications/Universal Downloader.app`。
+
 ```bash
-xattr -cr "/Applications/Universal Downloader.app"
-codesign --force --deep --sign - "/Applications/Universal Downloader.app"
+xattr -cr "/Applications/当搂德.app"
+codesign --force --deep --sign - "/Applications/当搂德.app"
 ```
 
 然后重新打开应用。该方式只修复当前本机安装，不适合作为面向所有用户的正式分发方案。
@@ -73,9 +75,9 @@ codesign --force --deep --sign - "/Applications/Universal Downloader.app"
 5. 发布后在干净 macOS 环境验证：
 
    ```bash
-   codesign --verify --deep --strict --verbose=2 "/Applications/Universal Downloader.app"
-   spctl --assess --type execute --verbose "/Applications/Universal Downloader.app"
-   xcrun stapler validate "/Applications/Universal Downloader.app"
+   codesign --verify --deep --strict --verbose=2 "/Applications/当搂德.app"
+   spctl --assess --type execute --verbose "/Applications/当搂德.app"
+   xcrun stapler validate "/Applications/当搂德.app"
    ```
 
 在证书和公证凭据配置完成前，Release 页面应明确说明 macOS 包为未公证的临时签名版本，并附上 `xattr -cr` 排障命令，避免用户把 Gatekeeper 拦截误认为下载文件损坏。
@@ -152,7 +154,7 @@ git push --force origin v0.2.0
 
 ## Chrome / Edge 扩展
 
-Release 中的 `universal-downloader-extension-vX.Y.Z.zip` 可用于：
+Release 中的 `dangloude-extension-vX.Y.Z.zip` 可用于：
 
 - Chrome Web Store 或 Edge Add-ons 后台上传。
 - 企业内部存档和分发。

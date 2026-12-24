@@ -205,7 +205,7 @@ async function pairWithDesktop(force = false): Promise<Connection> {
         const error = chrome.runtime.lastError;
         if (error) {
           if (/host not found|not registered/i.test(error.message || '')) {
-            reject(new Error('未检测到桌面端或配对组件。若尚未安装，请先安装万能下载器；若已安装，请打开一次桌面端后重试。'));
+            reject(new Error('未检测到桌面端或配对组件。若尚未安装，请先安装当搂德；若已安装，请打开一次桌面端后重试。'));
           } else if (/forbidden|access/i.test(error.message || '')) {
             reject(new Error('扩展 ID 未被桌面端信任。请重新安装桌面端配对后重试。'));
           } else {
@@ -267,11 +267,11 @@ async function desktopFetch(
       } catch (pairError) {
         throw pairError instanceof Error
           ? pairError
-          : new Error('无法唤醒桌面端，请确认已安装并手动打开万能下载器');
+          : new Error('无法唤醒桌面端，请确认已安装并手动打开当搂德');
       }
       return desktopFetch(path, init, retryUnauthorized, false);
     }
-    throw new Error('无法连接桌面端。请确认万能下载器已安装并正在运行，然后点击右上角 ↻ 重新连接。');
+    throw new Error('无法连接桌面端。请确认当搂德已安装并正在运行，然后点击右上角 ↻ 重新连接。');
   }
   const body = await response.json().catch(() => ({}));
   if (response.status === 401 && retryUnauthorized) {

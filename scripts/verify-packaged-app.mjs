@@ -7,12 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const productName = 'Universal Downloader';
+const productName = '当搂德';
+const executableName = 'DangLouDe';
 const candidates = [
   process.env.PACKAGED_APP_PATH,
-  path.join(root, 'apps/desktop/release/mac-arm64', `${productName}.app/Contents/MacOS/${productName}`),
-  path.join(root, 'apps/desktop/release/mac-x64', `${productName}.app/Contents/MacOS/${productName}`),
-  path.join(root, 'apps/desktop/release/win-unpacked', `${productName}.exe`),
+  path.join(root, 'apps/desktop/release/mac-arm64', `${productName}.app/Contents/MacOS/${executableName}`),
+  path.join(root, 'apps/desktop/release/mac-x64', `${productName}.app/Contents/MacOS/${executableName}`),
+  path.join(root, 'apps/desktop/release/win-unpacked', `${executableName}.exe`),
 ].filter(Boolean);
 const executable = candidates.find((candidate) => fs.existsSync(candidate));
 if (!executable) {

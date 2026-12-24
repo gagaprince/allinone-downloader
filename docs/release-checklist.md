@@ -45,10 +45,10 @@ npm run verify:packaged
 发布后检查：
 
 ```bash
-codesign --verify --deep --strict --verbose=2 "Universal Downloader.app"
-spctl --assess --type execute --verbose "Universal Downloader.app"
-xcrun stapler validate "Universal Downloader.app"
-hdiutil verify "Universal Downloader-<version>-arm64.dmg"
+codesign --verify --deep --strict --verbose=2 "当搂德.app"
+spctl --assess --type execute --verbose "当搂德.app"
+xcrun stapler validate "当搂德.app"
+hdiutil verify "DangLouDe-<version>-mac-arm64.dmg"
 ```
 
 分别验证 Apple Silicon 和 Intel 包；确认 `Contents/Resources/bin` 中只包含当前架构的 yt-dlp 和 FFmpeg。
@@ -83,7 +83,7 @@ npm run dist:win --workspace @downloader/desktop
 先退出桌面应用，再运行：
 
 ```bash
-"/Applications/Universal Downloader.app/Contents/MacOS/Universal Downloader" \
+"/Applications/当搂德.app/Contents/MacOS/DangLouDe" \
   --cleanup-local-data --confirm-cleanup
 ```
 

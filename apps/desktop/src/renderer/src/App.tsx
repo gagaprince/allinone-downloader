@@ -579,7 +579,7 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="titlebar">
-        <div className="brand"><div className="brand-mark">↓</div><div><h1>万能下载器</h1><p>普通视频与直播，统一在本机下载</p></div></div>
+        <div className="brand"><div className="brand-mark brand-icon"><img src="./app-icon.png" alt="当搂德图标" /></div><div><h1>当搂德</h1><p>普通视频与直播，统一在本机下载</p></div></div>
         <div className="header-status"><span className={`dot ${appInfo?.ytDlpAvailable && appInfo?.ffmpegAvailable ? 'healthy' : 'warning'}`} />{appInfo?.ytDlpAvailable && appInfo?.ffmpegAvailable ? '下载内核已就绪' : '部分下载组件未安装'}{activeCount > 0 && <span className="queue-count">{activeCount} 个活动任务</span>}</div>
       </header>
       <div className="workspace">

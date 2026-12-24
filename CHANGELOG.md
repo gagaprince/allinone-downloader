@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-24
+
+### 变更
+
+- 桌面应用与浏览器扩展中文品牌名统一为“当搂德”，窗口标题、扩展名称、弹窗和提示文案同步更新。
+- 启用全新下载与直播主题图标，覆盖 macOS `.icns`、Windows `.ico`、应用内品牌标识和浏览器扩展图标。
+- 桌面安装包文件名改用 `DangLouDe-*`，扩展 zip 改用 `dangloude-extension-*`；内部 `appId`、Native Messaging ID 和 `UniversalDownloader` 本地数据目录保持不变，旧配置、Cookie 和任务记录可继续使用。
+- macOS 应用包名称改为“当搂德.app”，包内可执行文件名为 `DangLouDe`；升级后如启动台同时保留旧图标，可手动删除旧的 `Universal Downloader.app`。
+
 ## [0.2.1] - 2026-12-24
 
 ### 修复

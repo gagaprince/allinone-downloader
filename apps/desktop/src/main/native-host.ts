@@ -82,7 +82,7 @@ async function handleRequest(request: NativeHostRequest): Promise<unknown> {
     return {
       ok: false,
       code: 'NOT_RUNNING',
-      message: '桌面端未运行，自动唤醒未成功。请手动打开万能下载器后重试。',
+      message: '桌面端未运行，自动唤醒未成功。请手动打开当搂德后重试。',
     };
   }
 

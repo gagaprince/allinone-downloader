@@ -97,7 +97,7 @@ async function pair(): Promise<boolean> {
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : '桌面端未连接';
-    pairErrorMessage = `${message}\n请确认已安装并打开万能下载器，然后点击右上角 ↻ 重新连接。`;
+    pairErrorMessage = `${message}\n请确认已安装并打开当搂德，然后点击右上角 ↻ 重新连接。`;
     updateConnection('error', message);
     showMessage(pairErrorMessage, 'error');
     return false;
@@ -343,7 +343,7 @@ async function initialize(): Promise<void> {
         candidateId: selected?.value || 'page',
         quality: qualitySelect.value as QualityPreference,
       });
-      showMessage('已发送到桌面端，任务正在排队。可打开万能下载器查看进度。', 'success');
+      showMessage('已发送到桌面端，任务正在排队。可打开当搂德查看进度。', 'success');
       sent = Boolean(response.taskId);
     } catch (error) {
       showMessage(error instanceof Error ? error.message : '发送失败', 'error');

@@ -1,8 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "万能下载器",
-  "version": "0.2.1",
-  "description": "将网页和嗅探到的 m3u8、MP4 视频发送到本机万能下载器。",
+  "name": "当搂德",
+  "version": "0.2.2",
+  "description": "将网页和嗅探到的 m3u8、MP4 与直播视频发送到本机当搂德。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy8tNN2HmRU/vWMRBK7YPZ71QFP5mux26PKEbz86+4D/hLLXGtGiXIfblwnuK/X9S+Ajf22sVS/d3zoO4MdFjp/c5R2SIxJhKOXueC+KYuZXBedJnVnQ8ysU+ReYIBRmasfWZEhlwaH+LSJ+Z9XyGAcUnV5kqqq+b67BtUeJfpD1uJLargeN8tNBCk+pXl8JSyOklrKh9rqJIHPhaLaiOehe+HsKaVm/XKlHqRRUZEDFksR/j+vlUVClJe/CdxEtsaOUbsuMfEPDvd80lSPSv9G8xRTI8GpQMya3ePuWzRXTuLSGknxGVYTx9u+UJ5R9mHTNfgNe05VxnVKlvgIxnVwIDAQAB",
   "permissions": [
     "activeTab",
@@ -26,7 +31,12 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "发送到万能下载器",
-    "default_popup": "popup.html"
+    "default_title": "发送到当搂德",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
   }
 }
