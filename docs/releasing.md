@@ -43,6 +43,43 @@
 
 Chrome Web Store 自动发布凭据当前不需要配置。流水线只生成扩展 zip；首次建议在 Chrome Web Store 后台手动上传并提交审核。
 
+## macOS 提示“已损坏”
+
+如果用户下载 DMG 后打开应用提示“已损坏”，先区分两种情况：
+
+1. **安装包内的 `.app` 没有完整签名**：例如 electron-builder 完全跳过 macOS 签名，只有 Mach-O 文件自带的临时签名，缺少完整的 `CodeResources`。这是打包缺陷，必须在 CI 中修复并重新发版；不能只依赖用户执行命令。
+2. **应用只有 ad-hoc 签名，且下载文件带有隔离属性**：未配置 Apple Developer ID 证书时，流水线会使用 `identity=-` 做本地临时签名，并在上传前执行 `codesign --verify --deep --strict`。这种包结构完整、可以在本机重签或移除隔离属性后运行，但它不是 Developer ID 签名，也没有经过 Apple 公证；通过浏览器下载后，Gatekeeper 仍可能提示“已损坏”或无法验证开发者。
+
+已经安装旧的损坏包时，可在 macOS 终端执行：
+
+```bash
+xattr -cr "/Applications/Universal Downloader.app"
+codesign --force --deep --sign - "/Applications/Universal Downloader.app"
+```
+
+然后重新打开应用。该方式只修复当前本机安装，不适合作为面向所有用户的正式分发方案。
+
+要让普通用户直接打开 GitHub Release 中的 macOS 安装包，需要：
+
+1. 加入 Apple Developer Program。
+2. 创建并导出 `Developer ID Application` 证书为 `.p12`。
+3. 将 `.p12` 的 Base64 内容写入 `MAC_CSC_LINK`，将 `.p12` 密码写入 `MAC_CSC_KEY_PASSWORD`：
+
+   ```bash
+   base64 -i /path/to/DeveloperIDApplication.p12 | pbcopy
+   ```
+
+4. 配置 `APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`，让流水线完成公证。
+5. 发布后在干净 macOS 环境验证：
+
+   ```bash
+   codesign --verify --deep --strict --verbose=2 "/Applications/Universal Downloader.app"
+   spctl --assess --type execute --verbose "/Applications/Universal Downloader.app"
+   xcrun stapler validate "/Applications/Universal Downloader.app"
+   ```
+
+在证书和公证凭据配置完成前，Release 页面应明确说明 macOS 包为未公证的临时签名版本，并附上 `xattr -cr` 排障命令，避免用户把 Gatekeeper 拦截误认为下载文件损坏。
+
 ## 发布新版本
 
 以 `0.2.0` 为例：

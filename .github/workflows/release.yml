@@ -173,7 +173,29 @@ jobs:
             export CSC_KEY_PASSWORD="$WIN_CSC_KEY_PASSWORD"
           fi
 
-          npm run "$DIST_SCRIPT" --workspace @downloader/desktop
+          if [ "$TARGET" = "mac" ] && [ -z "$MAC_CSC_LINK" ]; then
+            npm run "$DIST_SCRIPT" --workspace @downloader/desktop -- --config.mac.identity=-
+          else
+            npm run "$DIST_SCRIPT" --workspace @downloader/desktop
+          fi
+
+      - name: Verify macOS code signature
+        if: matrix.target == 'mac'
+        shell: bash
+        run: |
+          set -euo pipefail
+          found_app=0
+          while IFS= read -r -d '' app; do
+            found_app=1
+            echo "Verifying code signature: $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv --verbose=2 "$app" 2>&1 | sed -n '1,12p'
+          done < <(find apps/desktop/release -type d -name '*.app' -print0)
+
+          if [ "$found_app" -ne 1 ]; then
+            echo "::error::No macOS .app bundle was found under apps/desktop/release"
+            exit 1
+          fi
 
       - name: Upload desktop assets
         shell: bash

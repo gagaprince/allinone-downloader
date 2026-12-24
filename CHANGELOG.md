@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### 修复
+
+- 修复未配置 Apple 签名证书时 GitHub Release 的 macOS 应用未完成 bundle 签名，导致 Apple Silicon 安装后提示“已损坏”的问题；流水线现在会执行 ad-hoc 签名，并在上传资产前校验代码签名。
+- 补充 macOS “已损坏”提示的临时修复命令、Gatekeeper 限制和 Developer ID 签名公证配置说明。
+
+### 安装说明
+
+- 当前版本在未配置 Apple Developer ID 证书时使用 ad-hoc 签名，可通过完整性校验，但尚未经过 Apple 公证。
+- 如果 macOS 仍提示“已损坏”，请将应用拖入“应用程序”后，在终端执行：
+
+```bash
+xattr -cr "/Applications/Universal Downloader.app"
+```
+
 ## [0.2.0] - 2026-12-24
 
 ### 新增
