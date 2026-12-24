@@ -251,4 +251,41 @@ describe('parseKuaishouRoomHtml', () => {
     expect(snapshot.anchorName).toBe('编码短链主播');
     expect(snapshot.canonicalUrl).toBe('https://live.kuaishou.com/u/room-clean');
   });
+
+  it('keeps monitoring with the mobile short link when canonical URL is the risk-controlled desktop page', async () => {
+    const h5Html = `<script>window.INIT_STATE=${JSON.stringify({
+      route: {
+        liveStream: {
+          living: true,
+          caption: '监控继续走移动分享页',
+          user: { user_id: 2598053690, user_name: '移动端主播' },
+          playUrls: [{ url: 'https://pull.example.com/mobile-monitor.flv?sign=abc', bitrate: 1200 }],
+        },
+      },
+    })}</script>`;
+    const mobilePage = new Response(h5Html);
+    Object.defineProperty(mobilePage, 'url', {
+      value: 'https://v.m.chenzhongtech.com/fw/live/room-clean?userId=2598053690',
+    });
+    const fetchMock = vi.fn().mockResolvedValueOnce(mobilePage);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const snapshot = await new KuaishouPlatform().resolve({
+      inputUrl: 'https://v.kuaishou.com/K14KZIdx%20KS.%E4%B8%9C%E6%96%B9%E8%B1%AB%E7%9A%84%E7%9B%B4%E6%92%AD',
+      canonicalUrl: 'https://live.kuaishou.com/u/room-clean',
+      roomId: 'room-clean',
+      quality: 'source',
+    }, {
+      signal: new AbortController().signal,
+      getCookieHeader: async () => undefined,
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://v.kuaishou.com/K14KZIdx');
+    const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const headers = requestInit.headers as Record<string, string>;
+    expect(headers['user-agent']).toContain('iPhone');
+    expect(snapshot.roomId).toBe('room-clean');
+    expect(snapshot.anchorName).toBe('移动端主播');
+    expect(snapshot.canonicalUrl).toBe('https://live.kuaishou.com/u/room-clean');
+  });
 });

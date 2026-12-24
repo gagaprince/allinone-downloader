@@ -18,6 +18,7 @@ extraResources:
       - ffmpeg*
 mac:
   category: public.app-category.utilities
+  executableName: 当搂德
   icon: build/icon.icns
   target:
     - dmg

@@ -96,6 +96,16 @@ function normalizeKuaishouShareTarget(value: string): string {
   return normalized.toString();
 }
 
+function isKuaishouShortShareUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.hostname.toLowerCase() === 'v.kuaishou.com'
+      && /^\/[A-Za-z0-9_-]+/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function streamProtocol(url: string): 'flv' | 'hls' {
   try {
     return new URL(url).pathname.toLowerCase().endsWith('.m3u8') ? 'hls' : 'flv';
@@ -385,14 +395,21 @@ export class KuaishouPlatform implements LivePlatformAdapter {
   }
 
   async resolve(request: LiveResolveRequest, context: LiveResolveContext): Promise<LiveSnapshot> {
-    const firstTarget = normalizeKuaishouShareTarget(request.canonicalUrl || request.inputUrl);
+    const normalizedInputUrl = normalizeKuaishouShareTarget(request.inputUrl);
+    const normalizedCanonicalUrl = request.canonicalUrl
+      ? normalizeKuaishouShareTarget(request.canonicalUrl)
+      : undefined;
+    const preferMobileSharePage = isKuaishouShortShareUrl(normalizedInputUrl);
+    const firstTarget = preferMobileSharePage
+      ? normalizedInputUrl
+      : normalizedCanonicalUrl || normalizedInputUrl;
     let firstHost: string | undefined;
     try {
       firstHost = new URL(firstTarget).hostname.toLowerCase();
     } catch {
       // Registry validation handles invalid input before resolve in production.
     }
-    const useMobileSharePage = firstHost === 'v.kuaishou.com';
+    const useMobileSharePage = preferMobileSharePage || firstHost === 'v.kuaishou.com';
     const firstPage = await fetchLivePage(request, context, {
       platformName: '快手',
       userAgent: useMobileSharePage ? KUAISHOU_MOBILE_USER_AGENT : DESKTOP_LIVE_USER_AGENT,

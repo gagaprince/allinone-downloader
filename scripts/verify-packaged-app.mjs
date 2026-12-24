@@ -8,12 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const productName = '当搂德';
-const executableName = 'DangLouDe';
+const macExecutableName = productName;
+const windowsExecutableName = 'DangLouDe';
 const candidates = [
   process.env.PACKAGED_APP_PATH,
-  path.join(root, 'apps/desktop/release/mac-arm64', `${productName}.app/Contents/MacOS/${executableName}`),
-  path.join(root, 'apps/desktop/release/mac-x64', `${productName}.app/Contents/MacOS/${executableName}`),
-  path.join(root, 'apps/desktop/release/win-unpacked', `${executableName}.exe`),
+  path.join(root, 'apps/desktop/release/mac-arm64', `${productName}.app/Contents/MacOS/${macExecutableName}`),
+  path.join(root, 'apps/desktop/release/mac-x64', `${productName}.app/Contents/MacOS/${macExecutableName}`),
+  path.join(root, 'apps/desktop/release/win-unpacked', `${windowsExecutableName}.exe`),
 ].filter(Boolean);
 const executable = candidates.find((candidate) => fs.existsSync(candidate));
 if (!executable) {

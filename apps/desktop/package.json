@@ -1,6 +1,6 @@
 {
   "name": "@downloader/desktop",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Universal video downloader desktop application",
   "main": "./out/main/index.js",
