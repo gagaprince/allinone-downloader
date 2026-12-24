@@ -1,0 +1,203 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, for example v0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and test
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check version and changelog
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          node scripts/release-version.mjs --check "$VERSION"
+          node scripts/extract-release-notes.mjs "$VERSION" > /tmp/release-notes.md
+          test -s /tmp/release-notes.md
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  prepare-release:
+    name: Prepare draft GitHub Release
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          node scripts/release-version.mjs --check "$VERSION"
+          node scripts/extract-release-notes.mjs "$VERSION" > release-notes.md
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            IS_DRAFT="$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')"
+            if [ "$IS_DRAFT" = "true" ]; then
+              gh release edit "$RELEASE_TAG" --draft --title "$RELEASE_TAG" --notes-file release-notes.md
+            else
+              echo "Release $RELEASE_TAG is already published; leaving its state and notes unchanged."
+            fi
+          else
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --notes-file release-notes.md
+          fi
+
+  desktop:
+    name: Desktop ${{ matrix.name }}
+    needs: prepare-release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            os: macos-15
+            target: mac
+            arch: arm64
+            dist_script: dist:mac
+            csc_link_secret: MAC_CSC_LINK
+            csc_key_secret: MAC_CSC_KEY_PASSWORD
+          - name: macOS Intel
+            os: macos-15-intel
+            target: mac
+            arch: x64
+            dist_script: dist:mac
+            csc_link_secret: MAC_CSC_LINK
+            csc_key_secret: MAC_CSC_KEY_PASSWORD
+          - name: Windows x64
+            os: windows-latest
+            target: win
+            arch: x64
+            dist_script: dist:win
+            csc_link_secret: WIN_CSC_LINK
+            csc_key_secret: WIN_CSC_KEY_PASSWORD
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Prepare platform yt-dlp
+        run: node scripts/fetch-yt-dlp.mjs --target ${{ matrix.target }}-${{ matrix.arch }}
+
+      - name: Prepare platform FFmpeg
+        run: node scripts/copy-ffmpeg.mjs --target ${{ matrix.target }}-${{ matrix.arch }}
+
+      - name: Build desktop installer
+        env:
+          CSC_LINK: ${{ secrets[matrix.csc_link_secret] }}
+          CSC_KEY_PASSWORD: ${{ secrets[matrix.csc_key_secret] }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets[matrix.csc_link_secret] && 'true' || 'false' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npm run ${{ matrix.dist_script }} --workspace @downloader/desktop
+
+      - name: Upload desktop assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          find apps/desktop/release -maxdepth 1 -type f \
+            \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.blockmap' -o -name '*.yml' \) \
+            -print0 |
+            xargs -0 gh release upload "$RELEASE_TAG" --clobber
+
+  extension:
+    name: Chrome extension zip
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run package:extension
+
+      - name: Upload extension asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          find apps/extension/release -maxdepth 1 -type f -name '*.zip' -print0 |
+            xargs -0 gh release upload "$RELEASE_TAG" --clobber
+
+  checksums:
+    name: Generate SHA256 checksums
+    needs: [desktop, extension]
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ASSET_DIR="$RUNNER_TEMP/release-assets"
+          rm -rf "$ASSET_DIR"
+          mkdir -p "$ASSET_DIR"
+          gh release download "$RELEASE_TAG" --dir "$ASSET_DIR"
+          rm -f "$ASSET_DIR/SHA256SUMS.txt"
+          cd "$ASSET_DIR"
+          find . -maxdepth 1 -type f -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" SHA256SUMS.txt --clobber

@@ -26,6 +26,7 @@
 | 文档 | 适合读者 | 内容 |
 | --- | --- | --- |
 | [使用文档](docs/user-guide.md) | 使用者、测试人员 | 安装扩展、发送下载、目录与文件管理、登录态、常见失败处理 |
+| [GitHub Release 发布指南](docs/releasing.md) | 发布人员 | 版本号、CHANGELOG、Tag、Actions 多平台构建、扩展 zip 和签名 Secrets |
 | [技术文档](docs/technical-architecture.md) | 开发者、维护者 | 架构、任务流程、协议、存储、安全、构建测试和发布 |
 | [直播技术方案与首版实现](docs/design/live-recording-architecture.md) | 开发者、维护者 | 直播平台插件、监听调度、录制状态机、持久化和实施计划 |
 | [技术方案与实施计划](docs/technical-plan.md) | 项目维护者 | 早期方案、阶段规划和验收清单；部分早期选型已被实现替代 |
@@ -86,6 +87,7 @@ gimobkpapdibobcgpmnofhkiampodplg
 npm run typecheck   # 构建 shared 并检查所有工作区
 npm test            # Vitest 全量测试
 npm run build       # 构建 shared、desktop 和 extension
+npm run package:extension # 构建并打包 Chrome/Edge 扩展 zip
 ```
 
 完整测试当前为 22 个测试文件、111 项测试。部分集成测试会启动临时本地 HTTP 服务，因此在禁止监听 `127.0.0.1` 的受限环境中需要允许本地网络监听。

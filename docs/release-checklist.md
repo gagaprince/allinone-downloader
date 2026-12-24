@@ -2,6 +2,8 @@
 
 更新日期：2026-12-21
 
+> GitHub Release 的自动化构建、Tag、CHANGELOG 和 Secrets 配置见 [GitHub Release 发布指南](releasing.md)。本文件重点保留签名公证、干净环境和人工验收项。
+
 ## 发布前必须具备
 
 - Apple Developer ID Application 证书和用于公证的 Apple ID/应用专用密码，或 App Store Connect API Key。
@@ -67,7 +69,7 @@ npm run dist:win --workspace @downloader/desktop
 
 ## 应用级自动更新仍待实现
 
-当前只完成 yt-dlp 下载内核的独立更新。Electron 应用本身尚未接入 `electron-updater`，原因是仓库尚未确定 GitHub Releases、静态更新服务或其他正式发布源。
+当前只完成 yt-dlp 下载内核的独立更新。GitHub Releases 已用于安装包、Chrome 扩展 zip、校验文件和版本日志的归档分发，但 Electron 应用本身尚未接入 `electron-updater` 应用内自动更新。
 
 正式启用前需要：
 
