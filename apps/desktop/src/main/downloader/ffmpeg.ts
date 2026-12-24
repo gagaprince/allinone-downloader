@@ -36,7 +36,7 @@ export async function runFfmpeg(
       stderr = `${stderr}${chunk.toString('utf8')}`.slice(-6000);
     });
     child.on('error', (error) => finish(() => reject(error)));
-    child.on('close', (code) => {
+    child.on('close', (code, closeSignal) => {
       if (signal?.aborted) {
         finish(() => reject(new DOMException('Aborted', 'AbortError')));
         return;
@@ -45,7 +45,7 @@ export async function runFfmpeg(
         finish(resolve);
       } else {
         if (process.env.CI === 'true' || process.env.VITEST === 'true') {
-          console.error(`[ffmpeg] exited with code ${code}: ${stderr.trim().slice(-2000)}`);
+          console.error(`[ffmpeg] exited with code=${code} signal=${closeSignal ?? '-'}: ${stderr.trim().slice(-2000)}`);
         }
         const message = /No space left/i.test(stderr)
           ? '磁盘空间不足，合并失败'

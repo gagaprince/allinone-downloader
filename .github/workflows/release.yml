@@ -45,7 +45,18 @@ jobs:
           test -s /tmp/release-notes.md
 
       - run: npm run typecheck
-      - run: npm test
+      - name: Ensure FFmpeg is available for integration tests
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Run tests
+        run: npm test
+        env:
+          DOWNLOADER_FFMPEG_PATH: /usr/bin/ffmpeg
       - run: npm run build
 
   prepare-release:
