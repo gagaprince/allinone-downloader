@@ -157,4 +157,98 @@ describe('parseKuaishouRoomHtml', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1]?.[0]).toBe('https://live.kuaishou.com/u/author-9');
   });
+
+  it('parses the mobile H5 share INIT_STATE shape', () => {
+    const html = `<script>window.INIT_STATE=${JSON.stringify({
+      route: {
+        liveStream: {
+          living: true,
+          caption: 'H5 直播标题',
+          liveStreamId: 'room-h5',
+          user: { user_id: 2598053690, user_name: 'H5 主播' },
+          playUrls: [
+            { url: 'https://pull.example.com/h5-high.flv?sign=1', bitrate: 2000, codec: 'AVC' },
+            { url: 'https://pull.example.com/h5-low.flv?sign=2', bitrate: 800, codec: 'AVC' },
+          ],
+        },
+      },
+    })}</script>`;
+
+    const snapshot = parseKuaishouRoomHtml(html, 'room-h5');
+
+    expect(snapshot.isLive).toBe(true);
+    expect(snapshot.roomId).toBe('room-h5');
+    expect(snapshot.anchorName).toBe('H5 主播');
+    expect(snapshot.roomTitle).toBe('H5 直播标题');
+    expect(snapshot.streams[0]?.url).toBe('https://pull.example.com/h5-high.flv?sign=1');
+  });
+
+  it('resolves v.kuaishou short links through the mobile H5 share page', async () => {
+    const h5Html = `<script>window.INIT_STATE=${JSON.stringify({
+      route: {
+        liveStream: {
+          living: true,
+          caption: '短链直播',
+          user: { user_id: 2598053690, user_name: '快手短链主播' },
+          playUrls: [{ url: 'https://pull.example.com/short.flv?sign=abc', bitrate: 1200 }],
+        },
+      },
+    })}</script>`;
+    const mobilePage = new Response(h5Html);
+    Object.defineProperty(mobilePage, 'url', {
+      value: 'https://v.m.chenzhongtech.com/fw/live/room-short?userId=2598053690&shareToken=token',
+    });
+    const fetchMock = vi.fn().mockResolvedValueOnce(mobilePage);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const snapshot = await new KuaishouPlatform().resolve({
+      inputUrl: 'https://v.kuaishou.com/K14KZIdx',
+      quality: 'source',
+    }, {
+      signal: new AbortController().signal,
+      getCookieHeader: async () => undefined,
+    });
+
+    expect(snapshot.roomId).toBe('room-short');
+    expect(snapshot.anchorName).toBe('快手短链主播');
+    expect(snapshot.canonicalUrl).toBe('https://live.kuaishou.com/u/room-short');
+    expect(snapshot.streams[0]?.url).toContain('/short.flv');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const requestInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const headers = requestInit.headers as Record<string, string>;
+    expect(headers['user-agent']).toContain('iPhone');
+  });
+
+  it('cleans share text that was percent-encoded into the short-link path', async () => {
+    const h5Html = `<script>window.INIT_STATE=${JSON.stringify({
+      route: {
+        liveStream: {
+          living: true,
+          caption: '编码短链直播',
+          user: { user_id: 2598053690, user_name: '编码短链主播' },
+          playUrls: [{ url: 'https://pull.example.com/encoded.flv?sign=abc', bitrate: 1200 }],
+        },
+      },
+    })}</script>`;
+    const mobilePage = new Response(h5Html);
+    Object.defineProperty(mobilePage, 'url', {
+      value: 'https://v.m.chenzhongtech.com/fw/live/room-clean?userId=2598053690',
+    });
+    const fetchMock = vi.fn().mockResolvedValueOnce(mobilePage);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const snapshot = await new KuaishouPlatform().resolve({
+      inputUrl: 'https://v.kuaishou.com/K14KZIdx%20KS.%E4%B8%9C%E6%96%B9%E8%B1%AB',
+      canonicalUrl: 'https://v.kuaishou.com/K14KZIdx%20KS.%E4%B8%9C%E6%96%B9%E8%B1%AB',
+      quality: 'source',
+    }, {
+      signal: new AbortController().signal,
+      getCookieHeader: async () => undefined,
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://v.kuaishou.com/K14KZIdx');
+    expect(snapshot.roomId).toBe('room-clean');
+    expect(snapshot.anchorName).toBe('编码短链主播');
+    expect(snapshot.canonicalUrl).toBe('https://live.kuaishou.com/u/room-clean');
+  });
 });

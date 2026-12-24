@@ -44,7 +44,7 @@ function replaceUndefinedLiterals(source: string): string {
   return result;
 }
 
-function extractBalancedObject(source: string, startIndex: number): string | undefined {
+export function extractBalancedObject(source: string, startIndex: number): string | undefined {
   let openIndex = startIndex;
   while (openIndex < source.length && /\s/.test(source.charAt(openIndex))) openIndex += 1;
   const openChar = source[openIndex];

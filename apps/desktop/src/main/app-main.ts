@@ -16,6 +16,7 @@ import { LivePlatformRegistry } from './live/platforms/registry';
 import { DouyinPlatform } from './live/platforms/douyin';
 import { KuaishouPlatform } from './live/platforms/kuaishou';
 import { RednotePlatform } from './live/platforms/rednote';
+import { BilibiliPlatform } from './live/platforms/bilibili';
 import { FfmpegLiveRecorder } from './live/ffmpeg-live-recorder';
 import { registerLiveIpc } from './live/live-ipc';
 import type { LiveEvent } from '@downloader/shared';
@@ -74,6 +75,7 @@ if (!hasSingleInstanceLock) {
     liveRegistry.register(new DouyinPlatform());
     liveRegistry.register(new KuaishouPlatform());
     liveRegistry.register(new RednotePlatform());
+    liveRegistry.register(new BilibiliPlatform());
     liveManager = new LiveManager(
       new LiveStore(getLiveSubscriptionsFilePath(), getLiveSessionsFilePath()),
       liveRegistry,

@@ -34,6 +34,16 @@ interface LiveManagerOptions {
   maxChecks?: number;
 }
 
+const DEFAULT_SEGMENT_DURATION_SEC = 3600;
+const LEGACY_DEFAULT_SEGMENT_DURATION_SEC = 1800;
+
+function normalizeSegmentDuration(value: number | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_SEGMENT_DURATION_SEC;
+  if (parsed === LEGACY_DEFAULT_SEGMENT_DURATION_SEC) return DEFAULT_SEGMENT_DURATION_SEC;
+  return Math.min(7200, Math.max(60, parsed));
+}
+
 class Semaphore {
   private available: number;
   private readonly waiters: Array<() => void> = [];
@@ -141,7 +151,7 @@ export class LiveManager {
       subscription.currentSessionId = undefined;
       subscription.suppressAutoRecordUntilOffline = Boolean(subscription.suppressAutoRecordUntilOffline);
       subscription.consecutiveFailures = Number(subscription.consecutiveFailures) || 0;
-      subscription.segmentDurationSec = Number(subscription.segmentDurationSec) || 1800;
+      subscription.segmentDurationSec = normalizeSegmentDuration(subscription.segmentDurationSec);
       subscription.state = subscription.monitorEnabled ? 'offline' : 'disabled';
       subscription.nextCheckAt = subscription.monitorEnabled
         ? new Date(Date.now() + Math.random() * 8_000).toISOString()
@@ -206,7 +216,7 @@ export class LiveManager {
       quality: input.quality || adapter.capabilities.qualityLevels[0] || 'source',
       outputDirectory,
       segmentEnabled: input.segmentEnabled !== false,
-      segmentDurationSec: Math.min(7200, Math.max(60, input.segmentDurationSec || 1800)),
+      segmentDurationSec: normalizeSegmentDuration(input.segmentDurationSec),
       autoRemuxMp4: input.autoRemuxMp4 !== false,
       state: 'offline',
       consecutiveFailures: 0,

@@ -5,8 +5,10 @@ import {
 } from './fetch-live-page';
 import {
   looksLikeRiskControl,
+  extractBalancedObject,
   normalizeMediaUrl,
   parseInitialState,
+  parsePageObject,
   type PageRecord,
 } from './page-data';
 import {
@@ -29,6 +31,69 @@ function firstText(...values: unknown[]): string | undefined {
     if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   }
   return undefined;
+}
+
+const KUAISHOU_MOBILE_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 '
+  + '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+function parseKuaishouInitState(html: string): PageRecord | undefined {
+  const marker = /window\.INIT_STATE\s*=\s*/.exec(html);
+  if (!marker || marker.index === undefined) return undefined;
+  const source = extractBalancedObject(html, marker.index + marker[0].length);
+  return source ? parsePageObject(source) : undefined;
+}
+
+function findKuaishouH5LiveData(value: unknown, depth = 0): PageRecord | undefined {
+  if (depth > 10 || !value || typeof value !== 'object') return undefined;
+  const record = asRecord(value);
+  if (record) {
+    const liveStream = asRecord(record.liveStream);
+    if (liveStream && (
+      liveStream.playUrls
+      || liveStream.hlsPlayUrl
+      || liveStream.living !== undefined
+      || liveStream.user
+    )) {
+      return record;
+    }
+  }
+  for (const child of Object.values(record || value as Record<string, unknown>)) {
+    const found = findKuaishouH5LiveData(child, depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function parseKuaishouH5ShareState(html: string): PageRecord | undefined {
+  const state = parseKuaishouInitState(html);
+  if (!state) return undefined;
+  const liveData = findKuaishouH5LiveData(state);
+  const liveStream = asRecord(liveData?.liveStream);
+  if (!liveData || !liveStream) return undefined;
+  const author = asRecord(liveStream.user) || asRecord(liveData.author) || {};
+  return {
+    author,
+    isLiving: liveStream.living ?? liveData.living,
+    liveStream,
+  };
+}
+
+function normalizeKuaishouShareTarget(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return value;
+  }
+
+  if (url.hostname.toLowerCase() !== 'v.kuaishou.com') return value;
+  const firstSegment = url.pathname.split('/').filter(Boolean)[0] || '';
+  const shortCode = /^[A-Za-z0-9_-]+/.exec(firstSegment)?.[0];
+  if (!shortCode) return value;
+
+  const normalized = new URL(`https://v.kuaishou.com/${shortCode}`);
+  normalized.search = url.search;
+  return normalized.toString();
 }
 
 function streamProtocol(url: string): 'flv' | 'hls' {
@@ -61,13 +126,21 @@ function collectStreams(liveStream: PageRecord): LiveStreamCandidate[] {
     if (!record) return;
     const parsedBitrate = Number(record.bitrate ?? record.bizBitrate ?? record.maxBitrate);
     const bitrate = Number.isFinite(parsedBitrate) && parsedBitrate > 0 ? parsedBitrate : undefined;
-    add(record.url ?? record.playUrl ?? record.flvUrl, bitrate, codec);
+    const codecText = typeof record.codec === 'string' ? record.codec.toLowerCase() : '';
+    const resolvedCodec = codec ?? (
+      codecText.includes('hevc') || codecText.includes('265')
+        ? 'h265'
+        : codecText.includes('avc') || codecText.includes('264')
+          ? 'h264'
+          : undefined
+    );
+    add(record.url ?? record.playUrl ?? record.flvUrl, bitrate, resolvedCodec);
     for (const key of ['backupUrl', 'backupUrls', 'urlList']) {
       const urls = record[key];
       if (Array.isArray(urls)) {
-        for (const url of urls) add(url, bitrate, codec);
+        for (const url of urls) add(url, bitrate, resolvedCodec);
       } else if (typeof urls === 'string') {
-        add(urls, bitrate, codec);
+        add(urls, bitrate, resolvedCodec);
       }
     }
   }
@@ -140,6 +213,9 @@ function kuaishouUserIdFromUrl(url: string): string | undefined {
   if (host === 'live.kuaishou.com' && ['u', 'profile'].includes(parts[0] || '')) {
     return parts[1] || parsed.searchParams.get('principalId') || undefined;
   }
+  if (host === 'v.m.chenzhongtech.com' || host === 'm.chenzhongtech.com') {
+    if (parts[0] === 'fw' && parts[1] === 'live' && parts[2]) return parts[2];
+  }
   if (host === 'www.kuaishou.com') {
     if (parts[0] === 'profile' && parts[1]) return parts[1];
     return parsed.searchParams.get('userId') || parsed.searchParams.get('authorId') || undefined;
@@ -148,7 +224,11 @@ function kuaishouUserIdFromUrl(url: string): string | undefined {
 }
 
 export function parseKuaishouRoomHtml(html: string, fallbackRoomId?: string): LiveSnapshot {
-  const state = parseInitialState(html);
+  let state = parseInitialState(html);
+  if (!state) {
+    const h5State = parseKuaishouH5ShareState(html);
+    if (h5State) state = { liveroom: { playList: [h5State] } };
+  }
   if (!state) {
     if (looksLikeRiskControl(html)) {
       throw new LivePlatformError('RISK_CONTROL', '快手要求安全验证或触发访问限制，请导入有效 Cookie、配置代理或稍后重试');
@@ -174,8 +254,21 @@ export function parseKuaishouRoomHtml(html: string, fallbackRoomId?: string): Li
 
   const author = asRecord(item.author) || {};
   const liveStream = asRecord(item.liveStream);
-  const anchorName = firstText(author.name, author.userName, author.nickname, liveStream?.anchorName);
-  const authorId = firstText(author.id, author.eid, author.userId, liveStream?.authorId);
+  const anchorName = firstText(
+    author.name,
+    author.userName,
+    author.user_name,
+    author.nickname,
+    liveStream?.anchorName,
+  );
+  const authorId = firstText(
+    author.id,
+    author.eid,
+    author.userId,
+    author.user_id,
+    liveStream?.authorId,
+    liveStream?.userId,
+  );
   const roomTitle = firstText(liveStream?.caption, liveStream?.title, item.caption, item.title);
   const roomId = fallbackRoomId || authorId;
   const resolvedAt = new Date().toISOString();
@@ -214,7 +307,7 @@ export function parseKuaishouRoomHtml(html: string, fallbackRoomId?: string): Li
   }
 
   const streams = liveStream ? collectStreams(liveStream) : [];
-  const livingValue = item.isLiving ?? liveStream?.isLiving;
+  const livingValue = item.isLiving ?? liveStream?.isLiving ?? liveStream?.living;
   const markedLiving = livingValue === true || livingValue === 1 || livingValue === '1' || livingValue === 'true';
   const replay = /回放/.test(roomTitle || '');
 
@@ -292,12 +385,19 @@ export class KuaishouPlatform implements LivePlatformAdapter {
   }
 
   async resolve(request: LiveResolveRequest, context: LiveResolveContext): Promise<LiveSnapshot> {
-    const firstTarget = request.canonicalUrl || request.inputUrl;
+    const firstTarget = normalizeKuaishouShareTarget(request.canonicalUrl || request.inputUrl);
+    let firstHost: string | undefined;
+    try {
+      firstHost = new URL(firstTarget).hostname.toLowerCase();
+    } catch {
+      // Registry validation handles invalid input before resolve in production.
+    }
+    const useMobileSharePage = firstHost === 'v.kuaishou.com';
     const firstPage = await fetchLivePage(request, context, {
       platformName: '快手',
-      userAgent: DESKTOP_LIVE_USER_AGENT,
+      userAgent: useMobileSharePage ? KUAISHOU_MOBILE_USER_AGENT : DESKTOP_LIVE_USER_AGENT,
       referer: 'https://live.kuaishou.com/',
-    });
+    }, firstTarget);
     const firstRoomId = request.roomId || kuaishouUserIdFromUrl(firstPage.finalUrl);
 
     try {

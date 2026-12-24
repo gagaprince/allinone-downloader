@@ -83,7 +83,10 @@ async function waitFor(predicate: () => boolean, description: string): Promise<v
   throw new Error(`等待超时：${description}`);
 }
 
-async function createHarness(initialSnapshot: LiveSnapshot): Promise<{
+async function createHarness(
+  initialSnapshot: LiveSnapshot,
+  options: { storedSegmentDurationSec?: number } = {},
+): Promise<{
   manager: LiveManager;
   recorder: ControlledRecorder;
   setSnapshot(snapshot: LiveSnapshot): void;
@@ -111,8 +114,31 @@ async function createHarness(initialSnapshot: LiveSnapshot): Promise<{
   const registry = new LivePlatformRegistry();
   registry.register(adapter);
   const recorder = new ControlledRecorder();
+  const subscriptionsPath = path.join(root, 'live-subscriptions.json');
+  const sessionsPath = path.join(root, 'live-sessions.json');
+  if (options.storedSegmentDurationSec !== undefined) {
+    const now = new Date().toISOString();
+    await fsp.writeFile(subscriptionsPath, JSON.stringify([{
+      id: 'legacy-segment-duration',
+      platformId: 'mock-live',
+      inputUrl: 'https://live.example.com/room-1',
+      monitorEnabled: false,
+      notifyOnly: true,
+      quality: 'source',
+      outputDirectory,
+      segmentEnabled: true,
+      segmentDurationSec: options.storedSegmentDurationSec,
+      autoRemuxMp4: false,
+      state: 'disabled',
+      consecutiveFailures: 0,
+      suppressAutoRecordUntilOffline: false,
+      createdAt: now,
+      updatedAt: now,
+      schemaVersion: 1,
+    } satisfies LiveSubscription]));
+  }
   const manager = new LiveManager(
-    new LiveStore(path.join(root, 'live-subscriptions.json'), path.join(root, 'live-sessions.json')),
+    new LiveStore(subscriptionsPath, sessionsPath),
     registry,
     settings,
     { read: async () => undefined },
@@ -156,6 +182,13 @@ afterEach(async () => {
 });
 
 describe('LiveManager scheduling', () => {
+  it('migrates the legacy 30-minute default segment duration to one hour', async () => {
+    const harness = await createHarness(liveSnapshot(false), { storedSegmentDurationSec: 1800 });
+
+    expect(harness.manager.listSubscriptions()).toHaveLength(1);
+    expect(harness.manager.listSubscriptions()[0]?.segmentDurationSec).toBe(3600);
+  });
+
   it('persists a canonical room URL discovered after resolving a short link', async () => {
     const snapshot = {
       ...liveSnapshot(false),

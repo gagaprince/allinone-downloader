@@ -231,7 +231,7 @@ export function LivePage(props: {
         notifyOnly,
         autoRemuxMp4: autoRemux,
         segmentEnabled: true,
-        segmentDurationSec: 1800,
+        segmentDurationSec: 3600,
       });
       setSubscriptions((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       setUrl('');
