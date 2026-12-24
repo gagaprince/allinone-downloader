@@ -144,14 +144,36 @@ jobs:
         run: node scripts/copy-ffmpeg.mjs --target ${{ matrix.target }}-${{ matrix.arch }}
 
       - name: Build desktop installer
+        shell: bash
         env:
-          CSC_LINK: ${{ secrets[matrix.csc_link_secret] }}
-          CSC_KEY_PASSWORD: ${{ secrets[matrix.csc_key_secret] }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets[matrix.csc_link_secret] && 'true' || 'false' }}
+          TARGET: ${{ matrix.target }}
+          DIST_SCRIPT: ${{ matrix.dist_script }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npm run ${{ matrix.dist_script }} --workspace @downloader/desktop
+        run: |
+          set -euo pipefail
+          export CSC_IDENTITY_AUTO_DISCOVERY=false
+
+          if [ "$TARGET" = "mac" ] && [ -n "$MAC_CSC_LINK" ]; then
+            export CSC_LINK="$MAC_CSC_LINK"
+            export CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD"
+            export CSC_IDENTITY_AUTO_DISCOVERY=true
+            [ -n "$APPLE_ID" ] && export APPLE_ID
+            [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && export APPLE_APP_SPECIFIC_PASSWORD
+            [ -n "$APPLE_TEAM_ID" ] && export APPLE_TEAM_ID
+          fi
+
+          if [ "$TARGET" = "win" ] && [ -n "$WIN_CSC_LINK" ]; then
+            export CSC_LINK="$WIN_CSC_LINK"
+            export CSC_KEY_PASSWORD="$WIN_CSC_KEY_PASSWORD"
+          fi
+
+          npm run "$DIST_SCRIPT" --workspace @downloader/desktop
 
       - name: Upload desktop assets
         shell: bash
